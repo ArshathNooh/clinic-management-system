@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clinic Management System</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="loginScreen" class="screen active">
+        <div class="login-container">
+            <div class="login-card">
+                <div class="login-header">
+                    <div class="clinic-icon">🏥</div>
+                    <h1 class="app-title">Clinic Management</h1>
+                    <p class="app-subtitle">Medical Appointment System</p>
+                </div>
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label for="loginEmail">Email</label>
+                        <input type="email" id="loginEmail" required autocomplete="email" placeholder="Enter your email">
+                    </div>
+                    <div class="form-group">
+                        <label for="loginPassword">Password</label>
+                        <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Enter your password">
+                    </div>
+                    <div id="loginError" class="error-message"></div>
+                    <button type="submit" class="btn btn-primary btn-block">Login</button>
+                    <div class="form-footer">
+                        <p>Don't have an account? <a href="#" id="showRegister">Register</a></p>
+                    </div>
+                </form>
+                <form id="registerForm" class="hidden">
+                    <div class="form-group">
+                        <label for="registerEmail">Email</label>
+                        <input type="email" id="registerEmail" required autocomplete="email" placeholder="Enter your email">
+                    </div>
+                    <div class="form-group">
+                        <label for="registerPassword">Password</label>
+                        <input type="password" id="registerPassword" required autocomplete="new-password" minlength="6" placeholder="Minimum 6 characters">
+                    </div>
+                    <div class="form-group">
+                        <label for="registerName">Full Name</label>
+                        <input type="text" id="registerName" required placeholder="Enter your full name">
+                    </div>
+                    <div class="form-group">
+                        <label for="registerRole">Role</label>
+                        <select id="registerRole" required>
+                            <option value="receptionist">Receptionist</option>
+                            <option value="doctor">Doctor</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="specializationGroup" style="display: none;">
+                        <label for="registerSpecialization">Specialization</label>
+                        <input type="text" id="registerSpecialization" placeholder="e.g., General Physician, Cardiologist">
+                    </div>
+                    <div class="form-group">
+                        <label for="registerPhone">Phone</label>
+                        <input type="tel" id="registerPhone" placeholder="Enter phone number">
+                    </div>
+                    <div id="registerError" class="error-message"></div>
+                    <button type="submit" class="btn btn-primary btn-block">Register</button>
+                    <div class="form-footer">
+                        <p>Already have an account? <a href="#" id="showLogin">Login</a></p>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Screen -->
+    <div id="dashboardScreen" class="screen">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="clinic-brand">
+                    <span class="clinic-icon">🏥</span>
+                    <h2>Clinic Management</h2>
+                </div>
+                <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" data-page="dashboard">
+                    <span class="nav-icon">📊</span>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#" class="nav-item" data-page="patients">
+                    <span class="nav-icon">👥</span>
+                    <span>Patients</span>
+                </a>
+                <a href="#" class="nav-item" data-page="tokens">
+                    <span class="nav-icon">🎫</span>
+                    <span>Tokens</span>
+                </a>
+                <a href="#" class="nav-item" data-page="appointments">
+                    <span class="nav-icon">📅</span>
+                    <span>Appointments</span>
+                </a>
+                <a href="#" class="nav-item" data-page="prescriptions">
+                    <span class="nav-icon">💊</span>
+                    <span>Prescriptions</span>
+                </a>
+                <a href="#" class="nav-item" data-page="billing">
+                    <span class="nav-icon">💰</span>
+                    <span>Billing</span>
+                </a>
+                <a href="#" class="nav-item" data-page="reports">
+                    <span class="nav-icon">📈</span>
+                    <span>Reports</span>
+                </a>
+                <a href="#" class="nav-item" data-page="settings">
+                    <span class="nav-icon">⚙️</span>
+                    <span>Settings</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="header">
+                <div class="header-left">
+                    <button class="mobile-menu-toggle" id="mobileMenuToggle">☰</button>
+                    <h1 id="pageTitle">Dashboard</h1>
+                </div>
+                <div class="header-right">
+                    <div class="clinic-name" id="clinicName">City Clinic</div>
+                    <button class="header-btn" id="notificationsBtn" title="Notifications">
+                        🔔
+                        <span class="badge" id="notificationBadge">0</span>
+                    </button>
+                    <div class="user-menu">
+                        <button class="user-profile-btn" id="userProfileBtn">
+                            <span id="userName">User</span>
+                            <span id="userRole" class="user-role">receptionist</span>
+                        </button>
+                        <div class="user-dropdown" id="userDropdown">
+                            <a href="#" id="logoutBtn">Logout</a>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Content Area -->
+            <div class="content-area" id="contentArea">
+                <!-- Dashboard Page -->
+                <div id="pageDashboard" class="page active">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon patients">👥</div>
+                            <div class="stat-info">
+                                <h3 id="totalPatients">0</h3>
+                                <p>Total Patients</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon tokens">🎫</div>
+                            <div class="stat-info">
+                                <h3 id="todayTokens">0</h3>
+                                <p>Today's Tokens</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon revenue">💰</div>
+                            <div class="stat-info">
+                                <h3 id="todayRevenue">$0</h3>
+                                <p>Today's Revenue</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon pending">⏳</div>
+                            <div class="stat-info">
+                                <h3 id="pendingTokens">0</h3>
+                                <p>Pending Tokens</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="dashboard-section">
+                        <h2>Today's Tokens</h2>
+                        <div id="todayTokensList" class="table-container"></div>
+                    </div>
+                </div>
+
+                <!-- Patients Page -->
+                <div id="pagePatients" class="page">
+                    <div class="page-header">
+                        <div class="page-actions">
+                            <input type="text" id="patientSearch" class="search-input" placeholder="Search patients by name, phone, or email...">
+                            <button class="btn btn-primary" id="addPatientBtn">+ Register Patient</button>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table" id="patientsTable">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Phone</th>
+                                    <th>Age</th>
+                                    <th>Gender</th>
+                                    <th>Blood Group</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="patientsTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tokens Page -->
+                <div id="pageTokens" class="page">
+                    <div class="page-header">
+                        <div class="page-actions">
+                            <button class="btn btn-primary" id="generateTokenBtn">+ Generate Token</button>
+                            <button class="btn btn-secondary" id="refreshTokensBtn">Refresh</button>
+                        </div>
+                    </div>
+                    <div class="tokens-display" id="tokensDisplay">
+                        <div class="tokens-grid" id="tokensGrid"></div>
+                    </div>
+                </div>
+
+                <!-- Appointments Page -->
+                <div id="pageAppointments" class="page">
+                    <div class="page-header">
+                        <h2>Appointments & Schedule</h2>
+                    </div>
+                    <div class="appointments-container" id="appointmentsContainer"></div>
+                </div>
+
+                <!-- Prescriptions Page -->
+                <div id="pagePrescriptions" class="page">
+                    <div class="page-header">
+                        <div class="page-actions">
+                            <input type="text" id="prescriptionSearch" class="search-input" placeholder="Search prescriptions...">
+                            <button class="btn btn-primary" id="addPrescriptionBtn" style="display: none;">+ Add Prescription</button>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table" id="prescriptionsTable">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Patient</th>
+                                    <th>Doctor</th>
+                                    <th>Diagnosis</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="prescriptionsTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Billing Page -->
+                <div id="pageBilling" class="page">
+                    <div class="page-header">
+                        <div class="page-actions">
+                            <input type="text" id="billingSearch" class="search-input" placeholder="Search bills...">
+                            <button class="btn btn-primary" id="createBillBtn">+ Create Bill</button>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table" id="billingTable">
+                            <thead>
+                                <tr>
+                                    <th>Bill #</th>
+                                    <th>Patient</th>
+                                    <th>Date</th>
+                                    <th>Total</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="billingTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Reports Page -->
+                <div id="pageReports" class="page">
+                    <div class="reports-container">
+                        <div class="report-card">
+                            <h3>Patient Statistics</h3>
+                            <div id="patientStatsChart"></div>
+                        </div>
+                        <div class="report-card">
+                            <h3>Revenue Report</h3>
+                            <div id="revenueReportChart"></div>
+                        </div>
+                        <div class="report-card">
+                            <h3>Token Statistics</h3>
+                            <div id="tokenStatsChart"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings Page -->
+                <div id="pageSettings" class="page">
+                    <div class="settings-container">
+                        <div class="settings-section">
+                            <h3>Profile Settings</h3>
+                            <div class="form-group">
+                                <label>Name</label>
+                                <input type="text" id="settingsName" disabled>
+                            </div>
+                            <div class="form-group">
+                                <label>Email</label>
+                                <input type="email" id="settingsEmail" disabled>
+                            </div>
+                            <div class="form-group">
+                                <label>Role</label>
+                                <input type="text" id="settingsRole" disabled>
+                            </div>
+                            <div class="form-group" id="settingsSpecializationGroup" style="display: none;">
+                                <label>Specialization</label>
+                                <input type="text" id="settingsSpecialization" disabled>
+                            </div>
+                        </div>
+                        <div class="settings-section">
+                            <h3>Clinic Settings</h3>
+                            <div class="form-group">
+                                <label>Clinic Name</label>
+                                <input type="text" id="clinicNameInput" placeholder="Enter clinic name">
+                            </div>
+                            <button class="btn btn-primary" id="saveClinicNameBtn">Save</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <!-- Patient Modal -->
+    <div id="patientModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="patientModalTitle">Register Patient</h3>
+                <button class="modal-close" id="closePatientModal">&times;</button>
+            </div>
+            <form id="patientForm">
+                <input type="hidden" id="patientId">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="patientName">Full Name *</label>
+                        <input type="text" id="patientName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="patientPhone">Phone *</label>
+                        <input type="tel" id="patientPhone" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="patientEmail">Email</label>
+                        <input type="email" id="patientEmail">
+                    </div>
+                    <div class="form-group">
+                        <label for="patientAge">Age *</label>
+                        <input type="number" id="patientAge" required min="0" max="150">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="patientGender">Gender *</label>
+                        <select id="patientGender" required>
+                            <option value="">Select</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="patientBloodGroup">Blood Group</label>
+                        <select id="patientBloodGroup">
+                            <option value="">Select</option>
+                            <option value="A+">A+</option>
+                            <option value="A-">A-</option>
+                            <option value="B+">B+</option>
+                            <option value="B-">B-</option>
+                            <option value="AB+">AB+</option>
+                            <option value="AB-">AB-</option>
+                            <option value="O+">O+</option>
+                            <option value="O-">O-</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="patientAddress">Address</label>
+                    <textarea id="patientAddress" rows="2"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="patientEmergencyContact">Emergency Contact</label>
+                    <input type="text" id="patientEmergencyContact">
+                </div>
+                <div class="form-group">
+                    <label for="patientAllergies">Allergies (comma-separated)</label>
+                    <input type="text" id="patientAllergies" placeholder="e.g., Penicillin, Peanuts">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" id="cancelPatientBtn">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Generate Token Modal -->
+    <div id="tokenModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Generate Token</h3>
+                <button class="modal-close" id="closeTokenModal">&times;</button>
+            </div>
+            <form id="tokenForm">
+                <div class="form-group">
+                    <label for="tokenPatient">Select Patient *</label>
+                    <select id="tokenPatient" required></select>
+                </div>
+                <div class="form-group" id="tokenDoctorGroup" style="display: none;">
+                    <label for="tokenDoctor">Assign to Doctor</label>
+                    <select id="tokenDoctor"></select>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" id="cancelTokenBtn">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Generate Token</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Prescription Modal -->
+    <div id="prescriptionModal" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h3 id="prescriptionModalTitle">Add Prescription</h3>
+                <button class="modal-close" id="closePrescriptionModal">&times;</button>
+            </div>
+            <form id="prescriptionForm">
+                <input type="hidden" id="prescriptionId">
+                <input type="hidden" id="prescriptionTokenId">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="prescriptionPatient">Patient *</label>
+                        <select id="prescriptionPatient" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="prescriptionToken">Token Number</label>
+                        <input type="text" id="prescriptionToken" readonly>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="prescriptionSymptoms">Symptoms</label>
+                    <textarea id="prescriptionSymptoms" rows="2" placeholder="Describe patient symptoms"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="prescriptionDiagnosis">Diagnosis *</label>
+                    <textarea id="prescriptionDiagnosis" rows="3" required placeholder="Enter diagnosis"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="prescriptionMedicines">Medicines (one per line: Name - Dosage - Duration)</label>
+                    <textarea id="prescriptionMedicines" rows="5" placeholder="e.g., Paracetamol 500mg - 1 tablet twice daily - 5 days"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="prescriptionTests">Tests (comma-separated)</label>
+                    <input type="text" id="prescriptionTests" placeholder="e.g., Blood Test, X-Ray">
+                </div>
+                <div class="form-group">
+                    <label for="prescriptionNotes">Notes</label>
+                    <textarea id="prescriptionNotes" rows="2"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="prescriptionFollowUp">Follow-up Date</label>
+                    <input type="date" id="prescriptionFollowUp">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" id="cancelPrescriptionBtn">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Prescription</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Billing Modal -->
+    <div id="billingModal" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h3 id="billingModalTitle">Create Bill</h3>
+                <button class="modal-close" id="closeBillingModal">&times;</button>
+            </div>
+            <form id="billingForm">
+                <input type="hidden" id="billId">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="billPatient">Patient *</label>
+                        <select id="billPatient" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="billToken">Token Number</label>
+                        <input type="text" id="billToken" readonly>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Bill Items</label>
+                    <div id="billItemsContainer">
+                        <div class="bill-item">
+                            <input type="text" class="bill-item-name" placeholder="Item name" required>
+                            <input type="text" class="bill-item-desc" placeholder="Description">
+                            <input type="number" class="bill-item-price" placeholder="Price" step="0.01" required>
+                            <input type="number" class="bill-item-qty" placeholder="Qty" value="1" min="1" required>
+                            <button type="button" class="btn btn-danger btn-sm remove-item">Remove</button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-sm" id="addBillItemBtn">+ Add Item</button>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="billTax">Tax ($)</label>
+                        <input type="number" id="billTax" step="0.01" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="billDiscount">Discount ($)</label>
+                        <input type="number" id="billDiscount" step="0.01" value="0">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="billTotal">Total</label>
+                    <input type="number" id="billTotal" readonly>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="billPaymentStatus">Payment Status</label>
+                        <select id="billPaymentStatus">
+                            <option value="pending">Pending</option>
+                            <option value="paid">Paid</option>
+                            <option value="partial">Partial</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="billPaymentMethod">Payment Method</label>
+                        <select id="billPaymentMethod">
+                            <option value="">Select</option>
+                            <option value="Cash">Cash</option>
+                            <option value="Card">Card</option>
+                            <option value="Online">Online</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="billNotes">Notes</label>
+                    <textarea id="billNotes" rows="2"></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" id="cancelBillingBtn">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Bill</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Patient History Modal -->
+    <div id="historyModal" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h3 id="historyModalTitle">Patient History</h3>
+                <button class="modal-close" id="closeHistoryModal">&times;</button>
+            </div>
+            <div id="historyContent" class="history-content"></div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="../firebase/firebaseConfig.js"></script>
+    <script src="../services/auth.js"></script>
+    <script src="../services/patients.js"></script>
+    <script src="../services/tokens.js"></script>
+    <script src="../services/prescriptions.js"></script>
+    <script src="../services/billing.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
+
